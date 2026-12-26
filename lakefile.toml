@@ -1,0 +1,11 @@
+name = "chipFiring"
+version = "1.0.0"
+defaultTargets = ["ChipFiring"]
+
+[[require]]
+name = "SSGinP"
+git = "https://github.com/IsaacRudich/SimpleStochasticGamesInP.git"
+rev = "6bfd816a9c2240a99eb47410552b26b89501ab2c"
+
+[[lean_lib]]
+name = "ChipFiring"
