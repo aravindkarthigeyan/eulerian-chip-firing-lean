@@ -1,0 +1,73 @@
+Source scan passed for 52 files
+BitStack library 6bfd816a9c2240a99eb47410552b26b89501ab2c
+Pinned mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679
+Pinned plausible dfa4f38190d07c37e315953e08b90fe2d95b3c24
+Pinned LeanSearchClient d6b4c7be5be75ec4917c873ac50c756dc1436372
+Pinned importGraph a41f0e9a4dea23188ea9cc1c41ac9f8bbafe0b93
+Pinned proofwidgets df72b022e558978a1c50264cfc4d7fec86fa8e04
+Pinned aesop 4a174c490d8707121c4a9290800489f105d85e07
+Pinned Qq dce0ad79c486cb1fb504af04f953c3466b0c6db8
+Pinned batteries 66e469188fe07963e5cf666c7d4433f45b8131c5
+Pinned Cli c24fe6078c630e89b489bffe59b3e20ac30d12c8
+Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+Lean source digest (UTF-8, LF) 977ce4ae466c2a6469f54941cd3dc54acd23a30d28906c3eb72321d612bdf594
+[1/49] ChipFiring/Potential.lean
+[2/49] ChipFiring/Dynamics.lean
+[3/49] ChipFiring/Height.lean
+[4/49] ChipFiring/Machine/Programs.lean
+[5/49] ChipFiring/Machine/Tables.lean
+[6/49] ChipFiring/Machine/Words.lean
+[7/49] ChipFiring/Machine/Decisions.lean
+[8/49] ChipFiring/Machine/LongBits.lean
+[9/49] ChipFiring/Machine/Wire.lean
+[10/49] ChipFiring/Machine/Arithmetic.lean
+[11/49] ChipFiring/Machine/Recovery.lean
+[12/49] ChipFiring/Prices.lean
+[13/49] ChipFiring/Machine/Potentials.lean
+[14/49] ChipFiring/System.lean
+[15/49] ChipFiring/Balance.lean
+[16/49] ChipFiring/Encoding.lean
+[17/49] ChipFiring/Ledger.lean
+[18/49] ChipFiring/SignedCode.lean
+[19/49] ChipFiring/SystemCode.lean
+[20/49] ChipFiring/Least.lean
+[21/49] ChipFiring/Machine/BinarySearch.lean
+[22/49] ChipFiring/Machine/Coordinates.lean
+[23/49] ChipFiring/Machine/Solution.lean
+[24/49] ChipFiring/Certificates.lean
+[25/49] ChipFiring/Odometer.lean
+[26/49] ChipFiring/Output.lean
+[27/49] ChipFiring/Certifying.lean
+[28/49] ChipFiring/Sandpile/Ground.lean
+[29/49] ChipFiring/Sandpile/Barrier.lean
+[30/49] ChipFiring/Machine/Power.lean
+[31/49] ChipFiring/Sandpile/Offset.lean
+[32/49] ChipFiring/Sandpile/Parking.lean
+[33/49] ChipFiring/Sandpile/Topple.lean
+[34/49] ChipFiring/Sandpile/Recurrence.lean
+[35/49] ChipFiring/Sandpile/Critical.lean
+[36/49] ChipFiring/Sandpile/Procedures.lean
+[37/49] ChipFiring/Sandpile/Code.lean
+[38/49] ChipFiring/Borrowing.lean
+[39/49] ChipFiring/SignedPlay.lean
+[40/49] ChipFiring/SignedReport.lean
+[41/49] ChipFiring/Halting.lean
+[42/49] ChipFiring/Results.lean
+[43/49] ChipFiring/Stabilization.lean
+[44/49] ChipFiring/Constructive.lean
+[45/49] ChipFiring/Peeling.lean
+[46/49] ChipFiring/Check.lean
+[47/49] ChipFiring/VerifyWords.lean
+[48/49] ChipFiring/Examples/Bottleneck.lean
+[49/49] ChipFiring.lean
+M = 1, legal length = 3. Both answers and both negative controls passed.
+M = 2, legal length = 5. Both answers and both negative controls passed.
+M = 17, legal length = 35. Both answers and both negative controls passed.
+M = 1267650600228229401496703205376, legal length = 2535301200456458802993406410753. Both answers and both negative controls passed.
+M = 115792089237316195423570985008687907853269984665640564039457584007913129639936, legal length = 231584178474632390847141970017375815706539969331281128078915168015826259279873. Both answers and both negative controls passed.
+Verify.lean passed 62 cases including malformed inputs.
+Checked 1262 local declarations including 816 theorems in 49 modules.
+All 405 named declarations use only the allowed Lean axioms.
+Kernel replay passed for 49 modules.
+Replay into a fresh kernel environment passed.
+Input digest confirmed.
