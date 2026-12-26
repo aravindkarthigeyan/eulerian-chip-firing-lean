@@ -1,0 +1,593 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amsthm,amssymb}
+\usepackage[left=1.09in,right=1.09in,top=1.04in,bottom=1.04in,headheight=16pt,headsep=18pt,footskip=28pt]{geometry}
+\usepackage{graphicx,booktabs,microtype,xcolor}
+\definecolor{ink}{HTML}{102D45}
+\definecolor{teal}{HTML}{006764}
+\definecolor{muted}{HTML}{445D70}
+\definecolor{line}{HTML}{B0C7CB}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,
+  pdfdisplaydoctitle=true,bookmarksopen=true,
+  pdftitle={The Chip-Firing Halting Problem on Eulerian Multigraphs Is in P},
+  pdfauthor={aravindkarthigeyan},
+  pdfsubject={Bit complexity, exact stabilization and a Lean 4 formalization},
+  pdfkeywords={chip-firing, Eulerian multigraphs, polynomial time, Lean 4}]{hyperref}
+\makeatletter
+\def\ps@paper{\let\@oddfoot\@empty\let\@evenfoot\@empty
+  \def\@oddhead{\vbox{\hbox to \textwidth{\footnotesize\sffamily\color{muted}
+    Chip-firing on Eulerian multigraphs\hfill\leftmark\quad\textbf{\thepage}}
+    \vskip 5pt\color{line}\hrule height .45pt}}
+  \let\@evenhead\@oddhead}
+\renewcommand\section{\@startsection{section}{1}{0pt}{-2.4ex plus -.6ex minus -.2ex}{1.45ex plus .3ex}{\normalfont\Large\bfseries\color{ink}}}
+\makeatother
+\pagestyle{paper}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{2.1pt plus 0.3pt}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\abovedisplayskip}{8pt}
+\setlength{\belowdisplayskip}{8pt}
+\linespread{1.105}
+\renewcommand{\arraystretch}{1.13}
+\frenchspacing
+\raggedbottom
+\clubpenalty=10000 \widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{cor}[theorem]{Corollary}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\PT}{\mathsf P}
+\newcommand{\FP}{\mathsf{FP}}
+\newcommand{\bits}{\operatorname{bits}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\diff}{\partial}
+\newcommand{\lead}[1]{\par\medskip\noindent\textbf{\color{ink}#1.}\enspace}
+\newcommand{\lean}[1]{{\small\ttfamily\detokenize{#1}}}
+\newcommand{\proofurl}{https://github.com/aravindkarthigeyan/eulerian-chip-firing-lean}
+\newcommand{\commit}{d7813f8f8907fa3133dbfed295ce4a8c9761a74d}
+\newcommand{\modulelink}[2]{\href{\proofurl/blob/\commit/ChipFiring/#1.lean}{\lean{#2}}}
+\begin{document}
+\thispagestyle{empty}
+\pdfbookmark[0]{The Chip-Firing Halting Problem on Eulerian Multigraphs Is in P}{start}
+\noindent{\fontsize{22.5}{26.4}\selectfont\bfseries\color{ink}The Chip-Firing Halting Problem\\on Eulerian Multigraphs Is in P\par}
+\vspace{8pt}
+\noindent{\sffamily\small\color{muted}\href{https://github.com/aravindkarthigeyan}{aravindkarthigeyan}
+\hfill 26 December 2026\quad\textperiodcentered\quad Preprint\par}
+\vspace{7pt}
+{\color{teal}\hrule height 1.1pt}
+\vspace{12pt}
+
+{\small\noindent\textbf{\color{ink}Abstract.}\enspace
+We give a deterministic polynomial-time algorithm for deciding whether
+chip-firing halts on an Eulerian directed multigraph with binary arc
+multiplicities and binary initial chip counts. This answers Problem~22 of
+Hujter, Kiss and T\'othm\'er\'esz and includes the undirected case of
+Hujter's Conjecture~1.1. On terminating inputs the algorithm computes the
+exact firing vector, run length and stable configuration. On nonterminating
+inputs it produces a short certificate. The reduction uses least action to
+obtain downward tests on integer differences. The last increments of an
+auxiliary process encode infeasibility in a form that permits extremal sign
+recovery. The auxiliary process can be exponentially long, but the algorithm
+answers each price query with a single local test. We formalize the reduction
+and the polynomial-time Turing machine bounds in Lean~4.\par}
+
+\section{The computational question}\label{sec:first}
+A vertex with enough chips may send one chip along each outgoing arc.
+Does play ever stop? A single binary multiplicity can describe a bundle of
+exponentially many arcs. Even on four vertices, writing down the moves of a
+terminating play can take exponential time.
+
+\begin{theorem}\label{thm:main}
+For a nonempty directed multigraph with equal incoming and outgoing degree
+at every vertex, halting and nontermination are in $\PT$. The input is an
+explicit matrix of binary multiplicities and a vector of nonnegative binary
+piles. On halting inputs the common firing counts, length and final piles
+are computable in $\FP$. On the remaining valid inputs a certificate of
+nontermination is computable in $\FP$.
+\end{theorem}
+
+Hujter, Kiss and T\'othm\'er\'esz~\cite[Problem~22]{hkt} asked this
+question after placing halting in $\mathsf{NP}\cap\mathsf{coNP}$. Their
+strongly polynomial algorithm decides whether a \emph{specified} target is
+reachable. For halting, the stable target is unknown. Hujter~\cite[Conjecture~1.1
+and Theorem~1.2]{hujter} treated the undirected problem and proved a
+special case with as many chips as edges, counted with multiplicity.
+
+Theorem~\ref{thm:main} applies to symmetric matrices in particular.
+Section~\ref{sec:recover} covers signed piles and the literal firing rule,
+including degree zero. The bound is polynomial in input bit length. Without
+balance, halting is NP-complete even on simple digraphs~\cite{best}.
+
+The key step is to use the same local calculation for both outcomes.
+A stabilizing script forces a positive reply at every minimizing index.
+When no script exists, the order in which coordinates last change forces a
+negative reply under a different choice of hidden costs. Neither choice of
+costs needs to be known to the algorithm.
+
+\medskip
+\noindent{\small\sffamily\color{muted}Formal proof\quad
+\href{\proofurl/tree/\commit}{\texttt{aravindkarthigeyan/eulerian-chip-firing-lean}}\quad
+\textperiodcentered\quad \href{\proofurl/tree/\commit}{\texttt{d7813f8f8907}}}
+
+\clearpage
+\section{From legal play to inequalities}\label{sec:play}
+Write $V=\{0,\ldots,n-1\}$ with $n\ge 1$ and $\N=\{0,1,\ldots\}$.
+Let $a_{ij}$ count the arcs from $i$ to $j$, let $d_i=\sum_j a_{ij}$ and
+let $c_i$ be the initial pile. A legal firing at $i$ requires $d_i>0$ and
+at least $d_i$ chips there. It removes $d_i$ and immediately places
+$a_{ij}$ at each $j$, including $i$. A configuration is stable if no firing
+is legal. Halting means that a finite legal run reaches a stable configuration.
+We allow loops and disconnected graphs. An isolated vertex is inert under
+this rule.
+
+\lead{A long play on four vertices}
+Consider a variant of the path in Hujter~\cite[Fig.~1]{hujter}. The two
+outer bundles each contain $M\ge 1$ undirected edges. The middle edge is
+the only connection between them.
+\begin{center}
+\includegraphics[width=.94\linewidth]{path.pdf}\par
+\smallskip
+\parbox{.96\linewidth}{\small\color{muted}\textbf{Figure 1.}
+Circles show the initial piles. The labels below them count the firings
+needed for stabilization. Each undirected edge supplies an arc in each direction.}
+\end{center}
+After $k$ repetitions of $0,1$ the piles are $(M,M-k,k,0)$. For $k<M$
+the next pair of moves is legal. After $M$ pairs a last firing of vertex~0
+gives $(0,M,M,0)$, which is stable. Thus $O(\log(M+1))$ input bits
+suffice for a play of length $2M+1$.
+
+\begin{lemma}[Least action]\label{lem:least}
+A stabilizing run exists if and only if there is $x\in\N^n$ with
+\begin{equation}\label{eq:stop}
+ c_i+\sum_j a_{ji}x_j < d_i(x_i+1) \qquad (d_i>0).
+\end{equation}
+In that case every maximal legal run has the coordinatewise least such
+vector as its firing counts.
+\end{lemma}
+\begin{proof}
+Fix a solution $x$. Immediately before a first move that would exceed
+$x_i$, vertex $i$ has fired $x_i$ times and received at most
+$\sum_j a_{ji}x_j$ chips. Inequality~\eqref{eq:stop} leaves it below
+threshold. Thus every legal prefix has counts bounded by $x$. A longest
+run exists and must be stable. Conversely, the counts of any stabilizing
+run satisfy~\eqref{eq:stop} by conservation. Since they are bounded by
+every solution, they are least. If no run stabilizes, every prefix admits
+a legal extension, so repeatedly choosing the least legal index gives an
+infinite run.
+\end{proof}
+
+The argument imposes no lower bound on the piles obtained by applying a
+candidate $x$ algebraically. Legality follows for the least solution.
+This is the least-action principle for abelian systems~\cite{bl,bls,bond}.
+
+\clearpage
+\section{A bound with polynomially many bits}\label{sec:bound}
+Balance gives $d_i=\sum_j a_{ji}$. Subtracting $d_i x_i$ in
+\eqref{eq:stop} and using integrality yields the equivalent system
+\begin{equation}\label{eq:row}
+ \sum_j a_{ji}(x_j-x_i)\le b_i,\qquad
+ b_i=\begin{cases}d_i-1-c_i& d_i>0,\\ 0&d_i=0.\end{cases}
+\end{equation}
+A zero-degree row is vacuous because its incoming weights also vanish.
+At every vertex the row depends only on differences. For
+$\diff_i x=(x_j-x_i)_{j\in V}$, write $P_i(\diff_i x)$ for this row.
+If $u\le v$ coordinatewise and $P_i(v)$ holds, then $P_i(u)$ holds.
+We call this property \emph{downwardness}.
+
+\lead{What one extra chip does}
+On the path of Figure~1 change the initial piles to $(M,M+1,0,0)$.
+The two end rows of~\eqref{eq:row} imply $x_0\ge x_1+1$ and $x_3\ge x_2$.
+The two middle rows would then require
+\[
+ M+x_2-x_1\le M(x_0-x_1)+x_2-x_1\le -1,\qquad
+ x_1-x_2\le M-M(x_3-x_2)\le M.
+\]
+These inequalities contradict one another. By Lemma~\ref{lem:least}, the extra chip allows
+every legal prefix to be extended.
+
+\begin{lemma}[Height bound]\label{lem:height}
+Put $H=1+\sum_i(2+|b_i|+\sum_j a_{ji})$.
+If \eqref{eq:row} admits a nonnegative integer solution, its least solution
+has every coordinate strictly below $H^n$.
+\end{lemma}
+\begin{proof}
+Take the least solution $x$ from Lemma~\ref{lem:least} and let $m=\max_i x_i$.
+Suppose $m\ge H^n$. Among the $n$ disjoint intervals
+$[H^k,H^{k+1})$, $0\le k<n$, one contains no distance $m-x_i$,
+since a maximum contributes distance zero. Write the empty interval as
+$[r,Hr)$. Lower by one every coordinate in $S=\{i:m-x_i<r\}$.
+The set is nonempty and all these coordinates were positive.
+
+At a center outside $S$ all differences weakly decrease. At a center in
+$S$ the terms coming from $S$ are unchanged. If any outside weight is
+positive, the new differences are at most $r$ everywhere and at most
+$r-Hr$ at that outside index. Its weight is at least one. Hence the new
+left side is bounded by
+\[
+ r\Bigl(\sum_j a_{ji}-H\Bigr)\le -r|b_i|\le b_i .
+\]
+Every row still holds, contradicting leastness.
+\end{proof}
+
+\lead{Writing the bound}
+Let $\bits(H)=\lfloor\log_2 H\rfloor+1$. It suffices to test the box
+$[0,B]^n\cap\Z^n$ with $B=2^{n\bits(H)}$. This bound needs just
+$n\bits(H)+1$ bits, polynomial in the original input length. In particular
+every halting run has length at most $nB$. We will use the digits of $B$
+in a sequence of comparisons. Iterating through all values up to $B$
+would still cost exponential time.
+
+\clearpage
+\section{Encoding failure by last increments}\label{sec:last}
+The next two sections use only downwardness. Take any family of downward
+tests $P_i$ on $\Z^n$ and a binary bound $B\ge 0$. The question is whether
+some $x\in[0,B]^n\cap\Z^n$ passes every $P_i(\diff_i x)$. Adjoin a range
+condition to each test by setting
+\begin{equation}\label{eq:q}
+ Q_i(z)=P_i(z)\ \land\ (\forall j,\ z_j\le B).
+\end{equation}
+The new tests remain downward. Every solution in the box passes them.
+Conversely, a vector satisfying the new tests has range at most $B$, so
+subtracting its minimum puts it in the box without affecting any difference.
+
+\begin{lemma}[Last increments]\label{lem:last}
+Suppose the box is infeasible and let $T=n(B+1)$. There are integers
+$1\le x_i\le B+1$ and $1\le t_i\le T$ such that for every $i$,
+\begin{equation}\label{eq:last}
+ \neg Q_i(L_i),\qquad
+ L_{ij}=x_j-x_i+\one[t_j<t_i].
+\end{equation}
+Here $\one[E]$ equals one when $E$ holds and zero otherwise.
+\end{lemma}
+
+\begin{proof}
+Start at $y=0$. As long as some entry is zero, increment an index $i$
+with $y_i\le B$ for which $Q_i(\diff_i y)$ fails. Such an index exists.
+If every coordinate is at most $B$, infeasibility supplies a failed
+$P_i$. If some coordinate is larger, any zero entry fails the range test.
+Each step increases the sum by one while keeping every entry at most $B+1$.
+The process therefore ends within $T$ steps.
+
+Let $x$ be its final vector. Since every entry is positive, the last step
+$t_i$ at each coordinate exists. Immediately before step $t_i$ the $i$th
+entry is $x_i-1$. Compare the other entries at that moment with their
+final values.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Last update of $j$ & Value just before $t_i$ & Bound on $y_j-y_i$\\
+\midrule
+Earlier, $t_j<t_i$ & $x_j$ & $x_j-x_i+1$\\
+Same, $j=i$ & $x_i-1$ & $0$\\
+Later, $t_j>t_i$ & at most $x_j-1$ & $x_j-x_i$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Thus $L_i$ dominates the vector at which $Q_i$ failed. Downwardness
+implies failure also at $L_i$.
+\end{proof}
+
+\lead{Why the order matters}
+Keeping only the final differences $x_j-x_i$ can lose one unit of
+slack precisely when $j$ changed before $i$. For example, a final tie
+$x_j=x_i$ can conceal a difference of one at the failed test.
+The indicator in~\eqref{eq:last} restores exactly that unit.
+
+The increment process may take exponentially many steps. Its only role
+is to establish existence. The algorithm below will evaluate a single
+local test for each query without constructing this history. The ordering
+of last steps enters through the rounding of a rational number.
+
+\clearpage
+\section{From local tests to sign recovery}\label{sec:sign}
+We use the all-active case of OpenAI's extremal sign recovery theorem
+\cite{openai,rudich}. The public data are $n\ge1$, an integer $R\ge1$
+and a designated index, which we take to be zero. There is a hidden
+vector $w\in[0,R]^n\cap\Z^n$ and a hidden sign. A query specifies a
+coordinate $i$ and rational prices $p\in\Q^n$. The reply must obey the
+corresponding rule for \emph{every} minimizer.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Sign & Condition at the queried index $i$ & Required answer\\
+\midrule
+Positive & $w_i+p_i=\min_j(w_j+p_j)$ & Yes\\
+Negative & $w_i-p_i=\min_j(w_j-p_j)$ & No\\
+\bottomrule
+\end{tabular}
+\end{center}
+Other replies are unrestricted. A fixed deterministic bit program recovers
+the sign. Its internal time, including the cost of writing its queries,
+is polynomial in $n+\log_2(R+1)$, uniformly over reply strategies.
+
+\begin{prop}\label{prop:reduce}
+If the dimension is given in unary, the bound in binary and the downward
+tests can be evaluated uniformly in polynomial bit time, bounded
+feasibility is in $\PT$.
+\end{prop}
+\begin{proof}
+Set $S=T+1=n(B+1)+1$ and $R=S(B+2)$. For either sign, answer
+\begin{equation}\label{eq:reply}
+ A(i,p)=Q_i\!\left(\left(\left\lceil \frac{p_i-p_j}{S}
+                                      \right\rceil\right)_{j\in V}\right).
+\end{equation}
+If a solution $x$ in the box exists, let $w_i=Sx_i$. At a minimizer of
+$w_i+p_i$ we have $(p_i-p_j)/S\le x_j-x_i$ for every $j$. The right
+side is integral, so the inequalities survive rounding up. The answer
+is yes by downwardness and~\eqref{eq:q}.
+
+Otherwise take $x,t$ from Lemma~\ref{lem:last} and set
+$w_i=S(B+1-x_i)+t_i$. These costs lie in $[0,R]$. At a minimizer of
+$w_i-p_i$ we have
+\[
+ \frac{p_i-p_j}{S}\ \ge\ x_j-x_i+\frac{t_i-t_j}{S}.
+\]
+The last fraction lies strictly between $-1$ and $1$. Its ceiling is
+$\one[t_j<t_i]$, so the rounded query dominates $L_i$ in~\eqref{eq:last}.
+The answer is no. Both arguments apply to ties.
+
+The program sees only the replies in~\eqref{eq:reply}. The binary length of $R$ is
+$O(\log(n+1)+\log(B+2))$. The internal clock bounds both the number of
+queries and their lengths. Each reply uses exact rational arithmetic,
+integer division and one test on polynomially many bits. For example, if
+$p_i=a/b$ and $p_j=c/d$ with $b,d>0$, the quotient to round is
+$(ad-bc)/(Sbd)$. The numerator and denominator have bit lengths linear
+in those of the operands. Charging for every reply gives the claimed bound.
+\end{proof}
+
+\clearpage
+\section{Recovering the exact outcome}\label{sec:recover}
+Apply Proposition~\ref{prop:reduce} to the rows~\eqref{eq:row} with the
+bound from Lemma~\ref{lem:height}. Each test is a sum of $n$ products of
+binary integers. Lemma~\ref{lem:least} gives the decision part of
+Theorem~\ref{thm:main}. We now recover the data for both answers using
+the same decision procedure.
+
+\lead{The least vector}
+If $x,y$ pass the tests, then $z=\min(x,y)$ does too. At each center $j$
+choose the vector attaining $z_j$ there. Its other entries only decrease
+on passing to $z$. Downwardness proves the claim, so a nonempty set of
+solutions in the box has a least element.
+
+To ask whether the least solution has $x_i\le k$, append to the test
+at each center $j$ the inequality
+\[
+                         x_i-x_j\le k .
+\]
+These extra conditions are downward. A solution with $x_i\le k$ passes
+them. Conversely, subtracting the minimum from a solution of the augmented
+system makes $x_i\le k$ and keeps the vector in the box. Binary search
+uses $O(n\log(B+2))$ decisions to recover the least vector. For chip-firing
+this is the actual odometer by Lemmas~\ref{lem:least} and~\ref{lem:height}.
+The length and final piles are respectively
+\[
+             \sum_i x_i,\qquad
+             c_i+\sum_j a_{ji}x_j-d_i x_i \quad (i\in V).
+\]
+
+\lead{A certificate of nontermination}
+For an infeasible box, choose the negative costs $w$ of
+Proposition~\ref{prop:reduce}. At $p=w$ every index minimizes $w_i-p_i$.
+Thus there is a vector $w\in[0,R]^n\cap\Z^n$ with
+\begin{equation}\label{eq:cert}
+ \forall i,\quad
+ \neg Q_i\!\left(\left(-\left\lfloor\frac{w_j-w_i}{S}\right\rfloor
+                           \right)_{j\in V}\right).
+\end{equation}
+A feasible instance cannot admit such a vector. Its positive costs force
+a yes answer somewhere at the very same prices. Each test in
+\eqref{eq:cert} is downward in the differences $w_j-w_i$, because both
+the negative floor and the outer negation reverse order. We can therefore
+apply the least-vector procedure to this new family in the box of radius
+$R$. This proves the remaining claim of Theorem~\ref{thm:main}.
+
+\lead{Signed piles}
+For initial balances $D_i\in\Z$, suppose firing requires just a balance of
+at least $d_i$, even for $d_i=0$. Add
+$\ell_i=\max(0,-D_i)+1$ loops and $\ell_i$ chips at vertex $i$.
+Every new degree is positive. The offset in each pile persists after every
+firing and equals the increase in its threshold. Legal histories correspond
+exactly. Subtracting the offsets restores the signed final piles, with
+polynomial overhead. For example, an isolated vertex with balance zero
+can now fire forever, as can its image with one loop and one chip.
+In the ordinary convention of Section~\ref{sec:play} the original isolated
+vertex would be inert.
+
+\clearpage
+\section{Checking an answer without the search}\label{sec:check}
+A certificate checker can avoid extremal sign recovery entirely. For
+nontermination it substitutes the proposed nonnegative prices directly
+in~\eqref{eq:cert}. Soundness holds even for a vector outside the box used
+by the generator, since a positive explanation applies at all prices.
+
+For termination, checking the inequalities alone would accept spurious
+counts. Adding the all-ones vector to a solution keeps every difference
+unchanged. In Figure~1 the vector \mbox{$(M+2,M+1,1,1)$} satisfies every row
+and gives the correct final piles, but its length is four moves too large.
+
+\begin{prop}[Checking leastness]\label{prop:check}
+First test all $P_i(\diff_i x)$ for a proposed vector $x\in\N^n$,
+rejecting on failure. Set $U_0=\{i:x_i>0\}$ and compute
+\begin{equation}\label{eq:peel}
+ U_{r+1}=\{i\in U_r:P_i(\diff_i(x-\one_{U_r}))\},
+ \qquad 0\le r<n.
+\end{equation}
+Here $\one_U$ is the indicator vector of $U$. Then $U_n$ is empty if and
+only if $x$ is the least nonnegative solution.
+\end{prop}
+\begin{proof}
+The sets shrink. If $U_n$ is nonempty there must have been a round with
+no change, hence $U=U_n$ is fixed. The vector $x-\one_U$ is nonnegative.
+The fixed-set condition checks every center in $U$, and at the other
+centers the differences have only decreased. Thus $x$ is not least.
+
+Conversely, suppose that some nonnegative solution $y$ is smaller in at
+least one coordinate. Let $D=\max_j(x_j-y_j)>0$ and
+$K=\{j:x_j-y_j=D\}$. Then $K\subseteq U_0$. If $K\subseteq U_r$ and
+$i\in K$, every $j\in U_r$ satisfies $x_j-x_i\le y_j-y_i$.
+For $j\notin U_r$ the stronger bound $x_j-x_i\le y_j-y_i-1$ follows
+from integrality. Consequently
+\[
+              \diff_i(x-\one_{U_r})\le\diff_i y .
+\]
+Downwardness keeps $i$ in $U_{r+1}$. Induction gives
+$\varnothing\ne K\subseteq U_n$.
+\end{proof}
+
+The checker performs at most $n^2$ additional tests. Each test uses
+integers of polynomial bit length in the input and certificate. Its answer
+includes the encoded stabilization report. Thus a short proof can be checked
+even when replaying the moves is prohibitive.
+
+\lead{A numerical example}
+With $M=17$, the positive certificate is $(18,17,0,0)$. It certifies
+35 firings and final piles $(0,17,17,0)$. For the extra-chip instance,
+$(0,1,17S+2,17S+3)$ passes~\eqref{eq:cert}, where $S$ is computed from
+that instance. In fact the calculation works for any $M\ge1$.
+For $w=(0,1,MS+2,MS+3)$ let $z_{ij}=\lceil(w_i-w_j)/S\rceil$.
+Substitution into the four weighted rows gives
+\[
+ \left(\sum_j a_{ji} z_{ij}\right)_{i=0}^{3}
+    =(0,0,M+1,M),\qquad b=(-1,-1,M,M-1).
+\]
+Each row exceeds its bound by exactly one, so all four answers are no.
+This certificate has a short description even as $M$ grows.
+
+\clearpage
+\section{What the Lean proof checks}\label{sec:lean}
+The \href{\proofurl/tree/\commit}{proof sources} use Lean~4.35.0
+and Mathlib. The local library treats complexity as a property of
+functions on finite bit strings. In the decision case it supplies one
+Boolean function agreeing with the language on every word and a witness
+of \lean{Turing.TM2ComputableInPolyTime} with finite stack alphabets.
+The input encoding is the identity on words. For functions that output
+words, the output encoding is also the identity.
+
+\lead{Encoding and invalid inputs}
+The code for $n$ consists of $n-1$ zeroes followed by a one. A field
+with payload $u$ is $0^{|u|}1u$. The graph lists $n$ framed rows. Each
+row contains a framed initial pile followed by $n$ framed multiplicities.
+Natural numbers use least-significant-bit-first binary, with the empty
+payload for zero and a final one for positive numbers. Parsing followed by
+exact re-encoding checks the whole input, including trailing bits.
+Balance is checked separately. Both decision languages reject malformed
+or unbalanced words. The stabilizer writes the empty word for those
+inputs, a single zero for nontermination and a leading one followed by
+the encoded length, counts and final piles for stabilization.
+
+\lead{Closing the oracle computation}
+The imported proof of \lean{extremalSignRecovery} comes from the Lean port
+in~\cite{rudich}. Its clock covers the search program. The local proof
+supplies procedures for building the input and answering queries, including
+the signed ceilings in~\eqref{eq:reply}. The oracle elimination and machine
+simulation charge for these operations as well. The resulting machine
+needs no external oracle.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement & Declaration in the \lean{ChipFiring} namespace\\
+\midrule
+Play and inequalities & \modulelink{Balance}{Pile.reduction}\\
+Bound on coordinates & \modulelink{Height}{Potential.range_bound}\\
+Negative witness & \modulelink{Potential}{Potential.last_certificate}\\
+Both price explanations & \modulelink{Prices}{Potential.explains}\\
+Closed bit procedure & \modulelink{Machine/Recovery}{Machine.Service.solve}\\
+Decision on all words & \modulelink{Halting}{explicit_machine}\\
+Stabilization on all words & \modulelink{Stabilization}{explicit_stabilizer}\\
+Certificate production & \modulelink{Constructive}{halting_certificates_in_FP}\\
+Checker soundness & \modulelink{VerifyWords}{Pile.check_words_sound}\\
+Checker completeness & \modulelink{VerifyWords}{Pile.check_generated}\\
+Signed halting & \modulelink{Results}{signed_eulerian_halting_in_P}\\
+Signed stabilization & \modulelink{Constructive}{signed_stabilization_in_FP}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The signed decision proof uses the loop offsets. The signed output proof
+uses a dual formulation with borrowing moves. The checker runs directly on pairs of words. The formal proof establishes
+the complexity of the decision and output functions and the correctness
+of the checker. The running-time analysis of the checking loop in
+Section~\ref{sec:check} is a separate mathematical argument.
+
+\clearpage
+\section{Reproducibility and provenance}\label{sec:repro}
+The \href{\proofurl}{repository} contains the manuscript, verification
+scripts and example inputs. The proof snapshot is
+\href{\proofurl/tree/\commit}{\texttt{d7813f8f8907}}. Its Lake manifest
+pins the upstream libraries. The script \lean{tools/verify.py} rebuilds
+the local modules in an empty output directory, checks the axioms of
+every local declaration and runs kernel replay. The only permitted
+axioms are \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
+
+The path identities are proved for every $M\ge1$ in
+\modulelink{Examples/Bottleneck}{Examples.Bottleneck}. Executable tests use
+multiplicities through $2^{256}$. A separate Python enumeration compares
+certificates against legal play for all 5,256 inputs with at most three
+vertices, entries $a_{ij}\in\{0,1\}$ satisfying balance and
+$c_i\in\{0,1,2,3\}$. The optional SMT search in the demonstration code
+plays no role in the complexity theorem.
+
+\lead{Provenance}
+The contributor directed this project. OpenAI Codex produced the
+mathematical development, Lean proofs and manuscript with the aid of
+Lean and Python. The library builds on the existing formal search and
+simulation infrastructure~\cite{openai,rudich}. The independent work of
+Mavani and Pflueger~\cite{mavani} formalizes graph chip-firing and
+Riemann--Roch. Here the main formal statements concern bit complexity.
+
+\begingroup
+\small
+\renewcommand{\refname}{References}
+\begin{thebibliography}{10}
+\setlength{\itemsep}{3pt plus .5pt}
+\setlength{\parskip}{0pt}
+\bibitem{best} E.~Best, R.~Devillers, P.~Jan\v{c}ar and M.~O\v{s}\v{t}\'adal.
+\href{https://arxiv.org/abs/2610.23523}{Complexity of liveness in ring Petri
+nets and of halting in chip-firing on simple digraphs}.
+arXiv:2610.23523, 2026.
+
+\bibitem{bl} A.~Bj\"orner and L.~Lov\'asz.
+\href{https://doi.org/10.1023/A:1022467132614}{Chip-firing games on directed
+graphs}. \emph{J. Algebraic Combin.} \textbf{1} (1992), 305--328.
+
+\bibitem{bls} A.~Bj\"orner, L.~Lov\'asz and P.~W.~Shor.
+\href{https://doi.org/10.1016/S0195-6698(13)80111-4}{Chip-firing games on
+graphs}. \emph{European J. Combin.} \textbf{12} (1991), 283--291.
+
+\bibitem{bond} B.~Bond and L.~Levine.
+\href{https://doi.org/10.1137/15M1030984}{Abelian networks I. Foundations
+and examples}. \emph{SIAM J. Discrete Math.} \textbf{30} (2016), 856--874.
+See Lemma~4.3.
+
+\bibitem{hujter} B.~Hujter.
+\href{https://egres.elte.hu/tr/egres-17-01.pdf}{The chip-firing halting
+problem for multigraphs and convex cost flows}. EGRES Technical Report
+2017-01, 2017.
+
+\bibitem{hkt} B.~Hujter, V.~Kiss and L.~T\'othm\'er\'esz.
+\href{https://arxiv.org/pdf/1507.03209v4}{On the complexity of the
+chip-firing reachability problem}. arXiv:1507.03209v4, 2016.
+See Problem~22, p.~13.
+
+\bibitem{mavani} D.~D.~Mavani and N.~Pflueger.
+\href{https://arxiv.org/abs/2606.16679}{Formalizing chip-firing and
+Riemann--Roch for graphs in Lean~4}. arXiv:2606.16679, 2026.
+
+\bibitem{openai} OpenAI.
+\href{https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/Strongly-polynomial-linear-programming-November-24-2026/paper.pdf}{Strongly polynomial linear programming}.
+Preprint, 24 November 2026. The formal sign recovery statement is
+\href{https://github.com/IsaacRudich/SimpleStochasticGamesInP/blob/6bfd816a9c2240a99eb47410552b26b89501ab2c/OAI/Optimization/LinearProgramming/OracleSpec/PriceGame.lean}{\lean{OracleSpec.ExtremalSignRecovery}}.
+
+\bibitem{rudich} I.~Rudich, maintainer.
+\href{https://github.com/IsaacRudich/SimpleStochasticGamesInP/tree/6bfd816a9c2240a99eb47410552b26b89501ab2c}{SimpleStochasticGamesInP}.
+Lean~4.35.0 port of the OpenAI price algorithm and machine infrastructure,
+revision \texttt{6bfd816a9c22}.
+\end{thebibliography}
+\endgroup
+\end{document}

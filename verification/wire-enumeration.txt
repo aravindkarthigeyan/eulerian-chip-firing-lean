@@ -1,0 +1,2 @@
+Lean agreed with exhaustive legal play on 5256 inputs.
+All 5256 invalid firing vectors were rejected.

@@ -1,0 +1,4 @@
+All 90 labelled balanced Boolean matrices through order 3, initial piles 0..3
+5256 legal state-space checks passed (1109 halting, 4147 infinite)
+300 additional seeded balanced multigraphs passed
+All path certificates through multiplicity 2^256 passed

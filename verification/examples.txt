@@ -1,0 +1,5 @@
+M = 1, legal length = 3. Both answers and both negative controls passed.
+M = 2, legal length = 5. Both answers and both negative controls passed.
+M = 17, legal length = 35. Both answers and both negative controls passed.
+M = 1267650600228229401496703205376, legal length = 2535301200456458802993406410753. Both answers and both negative controls passed.
+M = 115792089237316195423570985008687907853269984665640564039457584007913129639936, legal length = 231584178474632390847141970017375815706539969331281128078915168015826259279873. Both answers and both negative controls passed.

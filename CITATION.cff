@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Please cite the preprint and identify the proof revision you checked."
+title: "The Chip-Firing Halting Problem on Eulerian Multigraphs Is in P"
+type: software
+authors:
+  - name: "aravindkarthigeyan"
+    website: "https://github.com/aravindkarthigeyan"
+repository-code: "https://github.com/aravindkarthigeyan/eulerian-chip-firing-lean"
+version: "1.0.0"
+date-released: 2026-12-26
+keywords:
+  - chip-firing
+  - Eulerian multigraphs
+  - polynomial time
+  - Lean 4
+preferred-citation:
+  type: unpublished
+  title: "The Chip-Firing Halting Problem on Eulerian Multigraphs Is in P"
+  authors:
+    - name: "aravindkarthigeyan"
+  year: 2026
+  url: "https://github.com/aravindkarthigeyan/eulerian-chip-firing-lean/blob/main/paper/eulerian-chip-firing.pdf"
